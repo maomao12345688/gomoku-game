@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>五子棋小游戏</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f0e8;
+      --ink: #1f2933;
+      --muted: #64748b;
+      --board: #d9a441;
+      --board-dark: #8a5a19;
+      --black: #111827;
+      --white: #f8fafc;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --danger: #b45309;
+      --cell-size: clamp(24px, 5.6vw, 38px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0)),
+        var(--page);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 14px;
+    }
+
+    main {
+      width: min(100%, 720px);
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+    }
+
+    .topbar {
+      width: min(100%, 620px);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .status {
+      min-height: 48px;
+      width: min(100%, 620px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      border: 1px solid rgba(31, 41, 51, 0.12);
+      background: rgba(255, 255, 255, 0.68);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(31, 41, 51, 0.08);
+    }
+
+    .status-text {
+      min-width: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .turn-chip {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .sample-stone {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--black);
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.12);
+    }
+
+    .sample-stone.white {
+      background: var(--white);
+      border: 1px solid rgba(31, 41, 51, 0.26);
+      box-shadow: inset 0 -2px 5px rgba(31, 41, 51, 0.12);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .restart {
+      min-height: 40px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 16px;
+      color: #fff;
+      background: var(--accent);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 18px rgba(37, 99, 235, 0.2);
+    }
+
+    .restart:hover {
+      background: var(--accent-dark);
+    }
+
+    .restart:focus-visible,
+    .point:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.38);
+      outline-offset: 2px;
+    }
+
+    .board-wrap {
+      width: min(100%, calc(var(--cell-size) * 15 + 28px));
+      padding: 14px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(0, 0, 0, 0.08)),
+        var(--board);
+      border: 2px solid rgba(82, 49, 9, 0.55);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+        0 18px 44px rgba(75, 50, 16, 0.26);
+    }
+
+    .board {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(15, var(--cell-size));
+      grid-template-rows: repeat(15, var(--cell-size));
+      width: calc(var(--cell-size) * 15);
+      height: calc(var(--cell-size) * 15);
+      background-color: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .board::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--cell-size) / 2);
+      background:
+        repeating-linear-gradient(
+          to right,
+          rgba(82, 49, 9, 0.7) 0 1px,
+          transparent 1px var(--cell-size)
+        ),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(82, 49, 9, 0.7) 0 1px,
+          transparent 1px var(--cell-size)
+        );
+      border-right: 1px solid rgba(82, 49, 9, 0.7);
+      border-bottom: 1px solid rgba(82, 49, 9, 0.7);
+      pointer-events: none;
+    }
+
+    .point {
+      position: relative;
+      z-index: 1;
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border: 0;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .point:hover::before {
+      content: "";
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      background: rgba(31, 41, 51, 0.16);
+    }
+
+    .point[disabled] {
+      cursor: default;
+    }
+
+    .point[disabled]:hover::before {
+      display: none;
+    }
+
+    .stone {
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      box-shadow: 0 3px 8px rgba(31, 41, 51, 0.34);
+      pointer-events: none;
+    }
+
+    .stone.black {
+      background:
+        radial-gradient(circle at 35% 30%, #4b5563 0 10%, var(--black) 48%, #030712 100%);
+    }
+
+    .stone.white {
+      background:
+        radial-gradient(circle at 35% 30%, #ffffff 0 20%, #e5e7eb 62%, #cbd5e1 100%);
+      border: 1px solid rgba(31, 41, 51, 0.24);
+    }
+
+    .point.win .stone {
+      box-shadow:
+        0 0 0 3px rgba(245, 158, 11, 0.85),
+        0 4px 10px rgba(31, 41, 51, 0.36);
+    }
+
+    .note {
+      margin: 0;
+      width: min(100%, 620px);
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      body {
+        align-items: flex-start;
+        padding-top: 18px;
+      }
+
+      .topbar,
+      .status {
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+      }
+
+      h1 {
+        font-size: 25px;
+        text-align: center;
+      }
+
+      .restart {
+        width: 100%;
+      }
+
+      .status {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <h1>五子棋</h1>
+      <button class="restart" id="restart" type="button">重新开始</button>
+    </div>
+
+    <section class="status" aria-live="polite">
+      <div class="status-text" id="statusText">当前回合：黑棋</div>
+      <div class="turn-chip" id="turnChip">
+        <span class="sample-stone" id="turnStone" aria-hidden="true"></span>
+        <span id="turnLabel">黑棋先手</span>
+      </div>
+    </section>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="15乘15五子棋棋盘"></div>
+    </div>
+
+    <p class="note">双方轮流落子，横向、纵向或斜向先连成五子的一方获胜。</p>
+  </main>
+
+  <script>
+    const size = 15;
+    const players = {
+      black: { name: "黑棋", next: "white" },
+      white: { name: "白棋", next: "black" }
+    };
+    const directions = [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [1, -1]
+    ];
+
+    const boardElement = document.getElementById("board");
+    const statusText = document.getElementById("statusText");
+    const turnStone = document.getElementById("turnStone");
+    const turnLabel = document.getElementById("turnLabel");
+    const restartButton = document.getElementById("restart");
+
+    let board = createEmptyBoard();
+    let currentPlayer = "black";
+    let gameOver = false;
+
+    function createEmptyBoard() {
+      return Array.from({ length: size }, () => Array(size).fill(null));
+    }
+
+    function buildBoard() {
+      boardElement.innerHTML = "";
+
+      for (let row = 0; row < size; row += 1) {
+        for (let col = 0; col < size; col += 1) {
+          const point = document.createElement("button");
+          point.type = "button";
+          point.className = "point";
+          point.dataset.row = String(row);
+          point.dataset.col = String(col);
+          point.setAttribute("role", "gridcell");
+          point.setAttribute("aria-label", `${row + 1}行${col + 1}列，空位`);
+          point.addEventListener("click", handleMove);
+          boardElement.appendChild(point);
+        }
+      }
+    }
+
+    function handleMove(event) {
+      if (gameOver) {
+        return;
+      }
+
+      const point = event.currentTarget;
+      const row = Number(point.dataset.row);
+      const col = Number(point.dataset.col);
+
+      if (board[row][col]) {
+        return;
+      }
+
+      board[row][col] = currentPlayer;
+      renderStone(point, currentPlayer, row, col);
+
+      const winningLine = getWinningLine(row, col, currentPlayer);
+      if (winningLine.length >= 5) {
+        finishGame(currentPlayer, winningLine);
+        return;
+      }
+
+      currentPlayer = players[currentPlayer].next;
+      updateStatus();
+    }
+
+    function renderStone(point, player, row, col) {
+      const stone = document.createElement("span");
+      stone.className = `stone ${player}`;
+      point.appendChild(stone);
+      point.setAttribute("aria-label", `${row + 1}行${col + 1}列，${players[player].name}`);
+    }
+
+    function getWinningLine(row, col, player) {
+      for (const [rowStep, colStep] of directions) {
+        const line = [
+          ...collectLine(row, col, player, -rowStep, -colStep).reverse(),
+          [row, col],
+          ...collectLine(row, col, player, rowStep, colStep)
+        ];
+
+        if (line.length >= 5) {
+          return line;
+        }
+      }
+
+      return [];
+    }
+
+    function collectLine(row, col, player, rowStep, colStep) {
+      const line = [];
+      let nextRow = row + rowStep;
+      let nextCol = col + colStep;
+
+      while (isInsideBoard(nextRow, nextCol) && board[nextRow][nextCol] === player) {
+        line.push([nextRow, nextCol]);
+        nextRow += rowStep;
+        nextCol += colStep;
+      }
+
+      return line;
+    }
+
+    function isInsideBoard(row, col) {
+      return row >= 0 && row < size && col >= 0 && col < size;
+    }
+
+    function finishGame(player, winningLine) {
+      gameOver = true;
+      statusText.textContent = `${players[player].name}胜利`;
+      turnLabel.textContent = "本局已结束";
+      turnStone.className = `sample-stone ${player === "white" ? "white" : ""}`;
+
+      for (const [row, col] of winningLine) {
+        getPoint(row, col).classList.add("win");
+      }
+
+      for (const point of boardElement.querySelectorAll(".point")) {
+        point.disabled = true;
+      }
+    }
+
+    function getPoint(row, col) {
+      return boardElement.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+    }
+
+    function updateStatus() {
+      statusText.textContent = `当前回合：${players[currentPlayer].name}`;
+      turnLabel.textContent = `${players[currentPlayer].name}落子`;
+      turnStone.className = `sample-stone ${currentPlayer === "white" ? "white" : ""}`;
+    }
+
+    function restartGame() {
+      board = createEmptyBoard();
+      currentPlayer = "black";
+      gameOver = false;
+
+      for (const point of boardElement.querySelectorAll(".point")) {
+        point.innerHTML = "";
+        point.disabled = false;
+        point.classList.remove("win");
+        const row = Number(point.dataset.row);
+        const col = Number(point.dataset.col);
+        point.setAttribute("aria-label", `${row + 1}行${col + 1}列，空位`);
+      }
+
+      updateStatus();
+      turnLabel.textContent = "黑棋先手";
+    }
+
+    restartButton.addEventListener("click", restartGame);
+    buildBoard();
+    updateStatus();
+    turnLabel.textContent = "黑棋先手";
+  </script>
+</body>
+</html>
